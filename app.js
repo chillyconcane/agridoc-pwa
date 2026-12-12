@@ -123,7 +123,7 @@ async function api(path, options = {}) {
     ...(state.token ? { Authorization: 'Bearer ' + state.token } : {}),
     ...(options.headers || {})
   };
-  const response = await fetch(API + path, { ...options, headers });
+  const response = await fetch(API + path, { ...options, headers, cache: 'no-store' });
   if (response.status === 401) {
     logout();
     throw new Error('Token ungültig oder abgelaufen.');
@@ -141,7 +141,7 @@ function contentPath(path) {
 }
 
 async function getFile(path, branch = state.branch) {
-  const data = await api('/repos/' + REPO + '/contents/' + contentPath(path) + '?ref=' + encodeURIComponent(branch));
+  const data = await api('/repos/' + REPO + '/contents/' + contentPath(path) + '?ref=' + encodeURIComponent(branch) + '&_=' + Date.now());
   if (Array.isArray(data)) return data;
   return { text: b64decode(data.content), sha: data.sha, path: data.path };
 }
@@ -153,29 +153,26 @@ async function listDir(path, branch = state.branch) {
 }
 
 async function putFile(path, text, message, branch = state.branch) {
-  let sha = null;
-  try {
-    const current = await getFile(path, branch);
-    sha = current.sha;
-  } catch (error) {
-    if (!/404/.test(error.message)) throw error;
-  }
   const body = { message, content: b64encode(text), branch };
-  if (sha) body.sha = sha;
-  try {
-    return await api('/repos/' + REPO + '/contents/' + contentPath(path), {
-      method: 'PUT',
-      body: JSON.stringify(body)
-    });
-  } catch (error) {
-    if (!/409/.test(error.message)) throw error;
-    const current = await getFile(path, branch);
-    body.sha = current.sha;
-    return api('/repos/' + REPO + '/contents/' + contentPath(path), {
-      method: 'PUT',
-      body: JSON.stringify(body)
-    });
+  for (let attempt = 0; attempt < 3; attempt += 1) {
+    try {
+      const current = await getFile(path, branch);
+      if (current.sha) body.sha = current.sha;
+    } catch (error) {
+      if (!/^404/.test(error.message)) throw error;
+      delete body.sha;
+    }
+    try {
+      return await api('/repos/' + REPO + '/contents/' + contentPath(path), {
+        method: 'PUT',
+        body: JSON.stringify(body)
+      });
+    } catch (error) {
+      if (!/^409/.test(error.message)) throw error;
+      await new Promise((resolve) => setTimeout(resolve, 300 * (attempt + 1)));
+    }
   }
+  throw new Error('Die Datei wurde inzwischen anders geändert. Seite neu laden und noch einmal speichern.');
 }
 
 async function dispatch(workflow, inputs) {
