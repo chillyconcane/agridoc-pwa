@@ -231,8 +231,9 @@ async function loadDrafts() {
   }
   drafts.sort((a, b) => (b.draft_id || 0) - (a.draft_id || 0));
   state.drafts = drafts;
-  if (state.selected == null || !drafts.some((draft) => draft.draft_id === state.selected)) {
-    state.selected = drafts.length ? drafts[0].draft_id : null;
+  if (state.selected != null && !drafts.some((draft) => draft.draft_id === state.selected)) {
+    state.selected = null;
+    if (state.view === 'draft') state.view = 'drafts';
   }
 }
 async function loadStatus() {
@@ -255,9 +256,11 @@ async function loadAll() {
 function render() {
   if (!state.user) { showSetup(); return; }
   showApp();
-  $$('.tab').forEach((button) => button.classList.toggle('active', button.dataset.view === state.view));
+  const activeTab = state.view === 'draft' ? 'drafts' : state.view;
+  $$('.tab').forEach((button) => button.classList.toggle('active', button.dataset.view === activeTab));
   $$('.view').forEach((view) => { view.hidden = view.id !== 'view-' + state.view; });
   if (state.view === 'drafts') renderDrafts();
+  if (state.view === 'draft') renderDraftPage();
   if (state.view === 'feeds') renderFeeds();
   if (state.view === 'rubriken') renderRubriken();
   if (state.view === 'topic') renderTopic();
@@ -436,22 +439,63 @@ function renderDrafts() {
         const regionLabel = [region, subregion].filter(Boolean).join(' · ') || '—';
         const ok = qad.auto_publish_ok;
         const label = qad.review_result || draft.status || '—';
-        return '<button class="draft-item ' + (draft.draft_id === state.selected ? 'active' : '') + '" data-action="select-draft" data-id="' + esc(draft.draft_id) + '">' +
+        return '<button class="draft-item" data-action="select-draft" data-id="' + esc(draft.draft_id) + '">' +
           '<span class="draft-id">#' + esc(draft.draft_id) + '</span>' +
           '<span class="draft-title">' + esc(draft.title) + '</span>' +
           '<span class="badge ' + (ok ? 'ok' : 'warn') + '">' + esc(label) + '</span>' +
           '<span class="badge region">' + esc(regionLabel) + '</span>' +
+          '<span class="chev">›</span>' +
         '</button>';
       }).join('')
     : '<p class="muted">Keine Drafts in Git.</p>';
   const filterOptions = ['', 'AT', 'DE', 'CH', 'EU', 'international'].map((value) => '<option value="' + value + '" ' + (filter === value ? 'selected' : '') + '>' + (value || 'Alle Regionen') + '</option>').join('');
   $('#view-drafts').innerHTML =
-    '<div class="draft-layout">' +
-      '<aside class="draft-list card"><div class="card-head"><h2>Drafts</h2><span class="muted">' + drafts.length + '/' + state.drafts.length + '</span></div>' +
-        '<label class="small">Region<select id="regionFilter">' + filterOptions + '</select></label>' + list + '</aside>' +
-      '<div>' + draftDetail(selectedDraft()) + '</div>' +
+    '<div class="card">' +
+      '<div class="card-head"><h2>Beiträge</h2><span class="muted">' + drafts.length + '/' + state.drafts.length + '</span></div>' +
+      '<label class="small draft-filter">Region<select id="regionFilter">' + filterOptions + '</select></label>' +
+      '<div class="draft-list full">' + list + '</div>' +
+      '<p class="hint">Beitrag anklicken: Titel, Teaser, Inhalt und QAD stehen auf einer eigenen Seite.</p>' +
     '</div>';
+}
+
+function renderDraftPage() {
+  const draft = selectedDraft();
+  if (!draft) {
+    $('#view-draft').innerHTML = '<div class="card"><p class="muted">Dieser Beitrag liegt nicht im Repository.</p>' +
+      '<div class="actions"><button class="ghost" data-action="close-draft">Zur Liste</button></div></div>';
+    return;
+  }
+  $('#view-draft').innerHTML =
+    '<div class="page-head">' +
+      '<button class="ghost" data-action="close-draft">← Alle Beiträge</button>' +
+      '<span class="muted">Beitrag #' + esc(draft.draft_id) + '</span>' +
+    '</div>' +
+    draftDetail(draft);
   updateTitleCount();
+}
+
+const VIEWS = ['drafts', 'feeds', 'rubriken', 'topic', 'schedule', 'status'];
+
+function route() {
+  const draft = location.hash.match(/^#\/draft\/(\d+)/);
+  if (draft) { state.selected = Number(draft[1]); state.view = 'draft'; return; }
+  const view = (location.hash.match(/^#\/([a-z]+)/) || [])[1];
+  if (view && VIEWS.indexOf(view) !== -1) state.view = view;
+}
+
+function go(hash, view) {
+  state.view = view;
+  if (location.hash !== hash) location.hash = hash;
+  render();
+}
+
+function openDraft(id) {
+  state.selected = Number(id);
+  go('#/draft/' + Number(id), 'draft');
+}
+
+function closeDraft() {
+  go('#/drafts', 'drafts');
 }
 
 function renderFeeds() {
@@ -794,10 +838,11 @@ async function handleAction(event) {
   if (!target || state.busy) return;
   const action = target.dataset.action;
   if (action === 'shorten-title') { shortenDraftTitle(); return; }
+  if (action === 'select-draft') { openDraft(target.dataset.id); return; }
+  if (action === 'close-draft') { closeDraft(); return; }
   if (!navigator.onLine) { setBanner('Online nötig.', 'warn'); return; }
   setBusy(true);
   try {
-    if (action === 'select-draft') { state.selected = Number(target.dataset.id); renderDrafts(); return; }
     if (action === 'save-draft') await saveDraft();
     if (action === 'publish-draft') await publishDraft();
     if (action === 'issue-draft') await issueDraft();
@@ -827,8 +872,7 @@ function bind() {
   $('#tabs').addEventListener('click', (event) => {
     const tab = event.target.closest('.tab');
     if (!tab) return;
-    state.view = tab.dataset.view;
-    render();
+    go('#/' + tab.dataset.view, tab.dataset.view);
   });
   $('#views').addEventListener('click', handleAction);
   $('#views').addEventListener('input', (event) => { if (event.target.id === 'draftTitle') updateTitleCount(); });
@@ -838,12 +882,14 @@ function bind() {
       renderDrafts();
     }
   });
+  window.addEventListener('hashchange', () => { route(); render(); });
   window.addEventListener('online', updateOnline);
   window.addEventListener('offline', updateOnline);
 }
 
 async function init() {
   bind();
+  route();
   updateOnline();
   if ('serviceWorker' in navigator) {
     navigator.serviceWorker.register('sw.js').catch(() => {});

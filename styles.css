@@ -111,12 +111,16 @@ textarea { resize: vertical; }
 .count { font-variant-numeric: tabular-nums; }
 .count.over { color: var(--err); font-weight: 700; }
 
-.draft-layout { display: grid; grid-template-columns: 320px minmax(0, 1fr); gap: 14px; align-items: start; }
 .draft-list { max-height: calc(100vh - 170px); overflow: auto; padding: 10px; }
+.draft-list.full { max-height: none; overflow: visible; padding: 0; }
+.draft-filter { margin: 0 0 10px; }
+.page-head { max-width: 960px; margin-left: auto; margin-right: auto; display: flex; align-items: center; justify-content: space-between; gap: 12px; margin: 0 0 12px; }
 .draft-item {
   display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 4px 8px; width: 100%; text-align: left;
-  padding: 9px; border: 1px solid transparent; border-radius: 10px; background: transparent;
+  padding: 9px 34px 9px 9px; border: 1px solid transparent; border-radius: 10px; background: transparent;
+  position: relative; cursor: pointer;
 }
+.draft-item .chev { position: absolute; right: 12px; top: 50%; transform: translateY(-50%); color: var(--muted); font-size: 1.2rem; }
 .draft-item:hover { background: var(--sand); }
 .draft-item.active { background: var(--sand-2); border-color: var(--line); }
 .draft-id { color: var(--muted); font-size: .8rem; font-weight: 700; }
@@ -128,7 +132,7 @@ textarea { resize: vertical; }
 .region-row { display: grid; grid-template-columns: 120px minmax(0, 1fr) minmax(0, 1fr); gap: 8px; }
 .region-row label { margin: 0; }
 
-.draft-main { min-width: 0; }
+.draft-main { min-width: 0; max-width: 960px; margin: 0 auto; }
 .draft-main h2 { margin: 0; font-size: 1.15rem; color: var(--forest); }
 .qad-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; margin: 12px 0; }
 .qad-grid > div { background: var(--sand); border: 1px solid var(--line); border-radius: 9px; padding: 8px; }
@@ -168,7 +172,6 @@ textarea { resize: vertical; }
 .foot { text-align: center; color: var(--muted); font-size: .78rem; padding: 18px 16px 28px; }
 
 @media (max-width: 900px) {
-  .draft-layout { grid-template-columns: 1fr; }
   .draft-list { max-height: none; }
   .region-row { grid-template-columns: 1fr; }
   .qad-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
