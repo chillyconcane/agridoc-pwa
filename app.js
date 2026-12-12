@@ -497,6 +497,7 @@ function draftDetail(draft) {
       '<button class="primary" data-action="save-draft" data-needs-online>Speichern (automerge)</button>' +
       '<button class="accent" data-action="publish-draft" data-needs-online>Freischalten</button>' +
       '<button class="ghost" data-action="issue-draft" data-needs-online>Issue anlegen</button>' +
+      '<button class="ghost" data-action="entknoten-draft" data-needs-online>Entknoten (KI)</button>' +
       '<button class="ghost" data-action="pr-draft" data-needs-online>PR anlegen</button>' +
       (draft.status === 'published' ? '<button class="danger" data-action="withdraw-draft" data-needs-online>Zurückziehen</button>' : '') +
     '</div>' +
@@ -762,6 +763,15 @@ async function publishDraft() {
   await pollWorkflow(/freischalten/i, true, 120000);
 }
 
+async function entknotenDraft() {
+  const draft = selectedDraft();
+  if (!draft) return;
+  if (!window.confirm('Draft #' + draft.draft_id + ' von der KI reparieren lassen? Die Action startet eine Konversation, prüft danach QAD und committet nur, wenn die Prüfung besteht.')) return;
+  await dispatch('redaktion-entknoten.yml', { draft_id: String(draft.draft_id), max: '1' });
+  setBanner('Entknoten gestartet. Das dauert einige Minuten …', 'ok');
+  await pollWorkflow(/entknoten/i, true, 600000);
+}
+
 async function withdrawDraft() {
   const draft = selectedDraft();
   if (!draft) return;
@@ -930,6 +940,7 @@ async function handleAction(event) {
     if (action === 'issue-draft') await issueDraft();
     if (action === 'pr-draft') await prDraft();
     if (action === 'withdraw-draft') await withdrawDraft();
+    if (action === 'entknoten-draft') await entknotenDraft();
     if (action === 'save-feeds') await saveFeeds();
     if (action === 'add-feed') addFeed();
     if (action === 'remove-feed') removeFeed(Number(target.dataset.index));
