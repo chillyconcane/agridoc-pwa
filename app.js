@@ -36,15 +36,21 @@ function fmtDate(value) {
   catch { return value; }
 }
 function stripHtml(html) {
-  return String(html || '')
-    .replace(/<!--[\s\S]*?-->/g, ' ')
-    .replace(/<[^>]+>/g, ' ')
-    .replace(/&nbsp;/g, ' ')
-    .replace(/&amp;/g, '&')
-    .replace(/&lt;/g, '<')
-    .replace(/&gt;/g, '>')
-    .replace(/\s+/g, ' ')
-    .trim();
+  let text = String(html || '');
+  // Zweimal: einmal maskiert gespeichertes HTML wird erst durch das Auflösen der
+  // Entities sichtbar und muss dann noch als Tag verschwinden.
+  for (let pass = 0; pass < 3; pass += 1) {
+    text = text
+      .replace(/<!--[\s\S]*?-->/g, ' ')
+      .replace(/<[!\/]?[a-zA-Z][^>]*>/g, ' ')
+      .replace(/&nbsp;/g, ' ')
+      .replace(/&lt;/g, '<')
+      .replace(/&gt;/g, '>')
+      .replace(/&quot;/g, '"')
+      .replace(/&#39;/g, "'")
+      .replace(/&amp;/g, '&');
+  }
+  return text.replace(/\s+/g, ' ').trim();
 }
 function b64encode(text) {
   const bytes = new TextEncoder().encode(text);
