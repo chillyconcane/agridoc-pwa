@@ -1,0 +1,58 @@
+# agridoc Redaktion – PWA
+
+Single-User-Cockpit für Peter. Kein Login, kein Backend, keine WordPress-Anmeldung. Fine-grained GitHub-Token im Browser, alles über Git.
+
+## Start
+
+```bash
+cd redaktion-pwa
+python3 -m http.server 8080
+```
+
+Dann `http://localhost:8080/` öffnen. Für die Installation als PWA braucht es HTTPS (WordPress-Seite) oder localhost.
+
+## Token
+
+Fine-grained PAT nur für `chillyconcane/agridoc-intern`:
+
+- Contents: Read and write
+- Pull requests: Read and write
+- Issues: Read and write
+- Actions: Read and write
+
+Der Token liegt nur im `localStorage` (`agridoc.token`), wird nur an `api.github.com` gesendet und kann über „Token löschen“ entfernt werden.
+
+## Was die App macht
+
+- **Drafts:** Liste aus `redaktion/drafts/*.json`; QAD-Preview (Quellen, Aussagen, Blocker, `auto_publish_ok`); Titel/Teaser/Inhalt bearbeiten; **Speichern (automerge)** committet direkt auf den Default-Branch.
+- **Freischalten:** ruft die GitHub Action `freischalten.yml` per `workflow_dispatch` auf. Die Action prüft die QAD und veröffentlicht mit den WordPress-Secrets. Die PWA hat keine WP-Zugangsdaten.
+- **Region:** Badge und Filter (AT/DE/CH/EU · Bundesland/Kanton); Korrektur im Draft-Formular; `recht`/`foerderung` brauchen eine sichere Jurisdiktion.
+- **Feeds:** `automation/feeds.json` bearbeiten; Speichern committet.
+- **Rubriken:** `stil/rubriken.json` (auto_publish, human_review, Bildpolitik); Speichern committet.
+- **Themenprofil:** `automation/topic-profile.json` als JSON; Speichern committet.
+- **Zeitplan:** Cron und Trockenlauf in `.github/workflows/feed-drafts.yml`; Speichern committet. „Jetzt aktualisieren“ startet `feed-drafts` mit `dry_run=false`.
+- **Status:** letzte Workflow-Läufe und Commits.
+
+Alles ist **online-only**. Es gibt keine Offline-Warteschlange und keine WordPress-REST-Aufrufe in der PWA. Der Service Worker cached nur die App-Hülle; `api.github.com` wird nie gecacht.
+
+## Daten
+
+- `redaktion/drafts/<id>.json`: Draft + QAD. Wird von der Automation bzw. `scripts/import_drafts_to_git.py` geschrieben.
+- `redaktion/qad/` ist optional; aktuell steckt die QAD im Draft.
+- Die WordPress-Entwürfe sind nur das Ergebnis der Freischalten-Action.
+
+## Deploy
+
+Die Hülle liegt in `redaktion-pwa/`. Deploy auf die WordPress-Site unter `/redaktion/`:
+
+- manuell die Dateien hochladen, oder
+- GitHub Action `deploy-redaktion-pwa.yml` mit den Secrets `FTP_HOST`, `FTP_USER`, `FTP_PASSWORD`, `FTP_PATH` (Standard `/redaktion/`).
+
+Kein GitHub Pages: das Repository ist privat.
+
+## Sicherheit
+
+- Keine Drittanbieter-Skripte, keine CDNs; CSP im `index.html`.
+- Keine WordPress-Zugangsdaten, keine GitHub-Tokens im Repo.
+- Der Token ist ein Fine-grained PAT; bei Verlust sofort widerrufen.
+- Auto-Publish bleibt in der OpenHands-Automation; die PWA zeigt nur den Status.

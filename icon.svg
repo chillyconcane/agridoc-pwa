@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" role="img" aria-label="agridoc Redaktion">
+  <rect width="512" height="512" fill="#f6f1e7"/>
+  <circle cx="256" cy="256" r="176" fill="#2f5d3a"/>
+  <path d="M256 128c-54 0-96 42-96 96 0 72 96 160 96 160s96-88 96-160c0-54-42-96-96-96z" fill="#f6f1e7"/>
+  <path d="M256 176v128M256 224l48-36M256 264l-48-36" stroke="#2f5d3a" stroke-width="14" stroke-linecap="round"/>
+  <circle cx="256" cy="224" r="12" fill="#b3342f"/>
+</svg>

@@ -1,0 +1,56 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; connect-src https://api.github.com; img-src 'self' data:; style-src 'self'; script-src 'self'; object-src 'none'; base-uri 'none'; form-action 'self'">
+<meta name="theme-color" content="#2f5d3a">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<title>agridoc Redaktion</title>
+<link rel="stylesheet" href="styles.css?v=3">
+</head>
+<body>
+<header class="topbar">
+  <div class="brand"><span class="mark">agridoc</span> <span class="sub">Redaktion</span></div>
+  <div class="top-actions">
+    <span id="online" class="badge">online</span>
+    <span id="user" class="user"></span>
+    <button id="logout" class="ghost" hidden>Token löschen</button>
+  </div>
+</header>
+
+<div id="banner" class="banner" hidden></div>
+
+<main id="setup" class="setup" hidden>
+  <h1>Redaktions-Cockpit</h1>
+  <p class="lead">Nur für Peter. Fine-grained GitHub-Token einfügen, fertig. Keine Anmeldung, kein Backend.</p>
+  <label for="token">GitHub-Token</label>
+  <input id="token" type="password" autocomplete="off" spellcheck="false" placeholder="github_pat_...">
+  <p class="hint">Scopes: Contents, Pull requests, Issues, Actions – Read/Write; nur <code>chillyconcane/agridoc-intern</code>. Der Token bleibt in diesem Browser.</p>
+  <button id="connect" class="primary">Verbinden</button>
+  <p id="setupError" class="error" hidden></p>
+</main>
+
+<nav id="tabs" class="tabs" hidden>
+  <button data-view="drafts" class="tab active">Drafts</button>
+  <button data-view="feeds" class="tab">Feeds</button>
+  <button data-view="rubriken" class="tab">Rubriken</button>
+  <button data-view="topic" class="tab">Themenprofil</button>
+  <button data-view="schedule" class="tab">Zeitplan</button>
+  <button data-view="status" class="tab">Status</button>
+</nav>
+
+<main id="views" hidden>
+  <section id="view-drafts" class="view"></section>
+  <section id="view-feeds" class="view" hidden></section>
+  <section id="view-rubriken" class="view" hidden></section>
+  <section id="view-topic" class="view" hidden></section>
+  <section id="view-schedule" class="view" hidden></section>
+  <section id="view-status" class="view" hidden></section>
+</main>
+
+<footer class="foot">agridoc.help · Redaktion · nur online</footer>
+<script src="app.js"></script>
+</body>
+</html>
