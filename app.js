@@ -378,6 +378,7 @@ function draftDetail(draft) {
       '<button class="accent" data-action="publish-draft" data-needs-online>Freischalten</button>' +
       '<button class="ghost" data-action="issue-draft" data-needs-online>Issue anlegen</button>' +
       '<button class="ghost" data-action="pr-draft" data-needs-online>PR anlegen</button>' +
+      (draft.status === 'published' ? '<button class="danger" data-action="withdraw-draft" data-needs-online>Zurückziehen</button>' : '') +
     '</div>' +
     '<p class="hint">Speichern committet direkt auf <code>' + esc(state.branch) + '</code>. Freischalten ruft die GitHub Action <code>freischalten.yml</code> auf; die Action prüft QAD und veröffentlicht.</p>' +
   '</article>';
@@ -592,6 +593,15 @@ async function publishDraft() {
   await pollWorkflow(/freischalten/i, true, 120000);
 }
 
+async function withdrawDraft() {
+  const draft = selectedDraft();
+  if (!draft) return;
+  if (!window.confirm('Draft #' + draft.draft_id + ' zurückziehen? Der Beitrag geht auf Entwurf, die Adresse bleibt bestehen.')) return;
+  await dispatch('zurueckziehen.yml', { draft_id: String(draft.draft_id), path: 'redaktion/drafts/' + draft.draft_id + '.json' });
+  setBanner('Zurückziehen gestartet. Warte auf die Action …', 'ok');
+  await pollWorkflow(/zur(ü|u)ckziehen/i, true, 120000);
+}
+
 async function issueDraft() {
   const draft = selectedDraft();
   if (!draft) return;
@@ -749,6 +759,7 @@ async function handleAction(event) {
     if (action === 'publish-draft') await publishDraft();
     if (action === 'issue-draft') await issueDraft();
     if (action === 'pr-draft') await prDraft();
+    if (action === 'withdraw-draft') await withdrawDraft();
     if (action === 'save-feeds') await saveFeeds();
     if (action === 'add-feed') addFeed();
     if (action === 'remove-feed') removeFeed(Number(target.dataset.index));
