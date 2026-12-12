@@ -24,6 +24,7 @@ Der Token liegt nur im `localStorage` (`agridoc.token`), wird nur an `api.github
 ## Was die App macht
 
 - **Drafts:** Liste aus `redaktion/drafts/*.json`; QAD-Preview (Quellen, Aussagen, Blocker, `auto_publish_ok`); Titel/Teaser/Inhalt bearbeiten; **Speichern (automerge)** committet direkt auf den Default-Branch.
+- **Kasten „Was bedeutet das?“:** eigene Vorschau mit Satzzähler (2–4) neben dem Fließtext, damit Doppelungen auffallen; zu jedem Befund-Code steht ein kurzer Reparaturhinweis (`box_too_long`, `box_too_short`, `box_repeats_body` und die übrigen).
 - **Freischalten:** ruft die GitHub Action `freischalten.yml` per `workflow_dispatch` auf. Die Action prüft die QAD und veröffentlicht mit den WordPress-Secrets. Die PWA hat keine WP-Zugangsdaten.
 - **Region:** Badge und Filter (AT/DE/CH/EU · Bundesland/Kanton); Korrektur im Draft-Formular; `recht`/`foerderung` brauchen eine sichere Jurisdiktion.
 - **Feeds:** `automation/feeds.json` bearbeiten; Speichern committet.

@@ -269,6 +269,22 @@ function selectedDraft() {
   return state.drafts.find((draft) => draft.draft_id === state.selected) || null;
 }
 
+const ISSUE_HINTS = {
+  missing_section: 'Kasten „Was bedeutet das?" anlegen; der Text muss die Folge für den Betrieb enthalten.',
+  too_few_paragraphs: 'In Lead, Hintergrund und Einordnung aufteilen, mindestens drei Absätze.',
+  paragraph_too_short: 'Absatz ausbauen oder mit dem Nachbarabsatz zusammenführen.',
+  sentence_too_long: 'Satz teilen, nicht Wörter streichen.',
+  missing_disclaimer: 'Transparenzhinweis am Ende wieder einsetzen.',
+  double_space: 'Doppelte Leerzeichen entfernen.',
+  space_before_punctuation: 'Leerzeichen vor Satzzeichen entfernen.',
+  repeated_word: 'Doppeltes Wort entfernen.',
+  address_inconsistent: 'Auf „du" umstellen.',
+  forbidden_phrase: 'Floskel streichen oder neutral umschreiben.',
+  box_too_long: 'Sätze aus dem Kasten in den Fließtext verschieben oder streichen; höchstens vier.',
+  box_too_short: 'Kasten um eine Folge für den Betrieb ergänzen; gedacht sind zwei bis vier Sätze.',
+  box_repeats_body: 'Satz steht schon im Fließtext. Im Kasten durch die Folge ersetzen, nicht umformulieren.',
+};
+
 function qadBlock(qad) {
   if (!qad) return '<p class="muted">Kein QAD vorhanden. Die Automation muss den Draft mit QAD nach Git schreiben.</p>';
   const issues = Array.isArray(qad.issues) ? qad.issues : [];
@@ -279,7 +295,8 @@ function qadBlock(qad) {
   const issueItems = issues.length
     ? issues.map((issue) => '<li><strong>' + esc(issue.severity || issue.level || 'Hinweis') + ':</strong> ' +
         esc(issue.message || issue.text || JSON.stringify(issue)) +
-        (issue.where || issue.section ? ' <span class="muted">(' + esc(issue.where || issue.section) + ')</span>' : '') + '</li>').join('')
+        (issue.where || issue.section ? ' <span class="muted">(' + esc(issue.where || issue.section) + ')</span>' : '') +
+        (ISSUE_HINTS[issue.code] ? '<br><span class="muted">' + esc(ISSUE_HINTS[issue.code]) + '</span>' : '') + '</li>').join('')
     : '<li class="muted">Keine Befunde.</li>';
   const sourceItems = sources.length
     ? sources.map((source) => '<li><a href="' + attr(source.url || '#') + '" target="_blank" rel="noopener">' +
@@ -347,6 +364,25 @@ function shortenDraftTitle() {
   updateTitleCount();
 }
 
+function boxParts(html) {
+  const raw = stripHtml(html);
+  const match = raw.match(/Was bedeutet das\?([\s\S]*?)(?:\bQuellen\b|$)/i);
+  if (!match) return null;
+  const text = match[1].replace(/F(?:ü|ue)r dich bedeutet das:?/i, ' ').replace(/\s+/g, ' ').trim();
+  const sentences = (text.match(/[^.!?]+[.!?]+/g) || []).filter((sentence) => sentence.trim());
+  return { text, sentences };
+}
+
+function boxPreview(html) {
+  const box = boxParts(html);
+  if (!box) return '<div class="preview"><h3>Kasten „Was bedeutet das?"</h3><p class="muted">Kein Kasten gefunden.</p></div>';
+  const count = box.sentences.length;
+  const off = count > 4 || count < 2;
+  return '<div class="preview"><h3>Kasten „Was bedeutet das?" <span class="count' + (off ? ' over' : '') + '">' +
+    count + ' Sätze (2–4)</span></h3><pre class="content-raw">' + esc(box.text) + '</pre>' +
+    '<p class="hint">Der Kasten bringt die Folge für den Betrieb und wiederholt keinen Satz aus dem Fließtext.</p></div>';
+}
+
 function draftDetail(draft) {
   if (!draft) return '<div class="card"><p class="muted">Keine Drafts in Git. Die Automation muss Drafts und QAD nach <code>redaktion/drafts/</code> committen.</p></div>';
   const qad = draft.qad || null;
@@ -372,6 +408,7 @@ function draftDetail(draft) {
     '</div>' +
     '<label>Inhalt (HTML)<textarea id="draftContent" rows="14">' + esc(draft.content_html) + '</textarea></label>' +
     '<div class="preview"><h3>Textvorschau</h3><pre class="content-raw">' + esc(stripHtml(draft.content_html)) + '</pre></div>' +
+    boxPreview(draft.content_html) +
     qadBlock(qad) +
     '<div class="actions">' +
       '<button class="primary" data-action="save-draft" data-needs-online>Speichern (automerge)</button>' +
@@ -467,8 +504,14 @@ function renderRubriken() {
         '</select></label>' +
       '</div>' +
     '</div>').join('');
+  const base = data.base || {};
+  const boxRule = '<p class="hint">Kasten „Was bedeutet das?": ' + esc(base.box_min_sentences || 2) + ' bis ' +
+    esc(base.box_max_sentences || 4) + ' Sätze, keine Wiederholung des Fließtexts. Titel ' +
+    esc(base.title_max_chars || 72) + ', Teaser ' + esc(base.excerpt_max_chars || 240) + ', Satz höchstens ' +
+    esc(base.sentence_max_words || 28) + ' Wörter.</p>';
   $('#view-rubriken').innerHTML =
     '<div class="card"><div class="card-head"><h2>Rubriken</h2><button class="primary" data-action="save-rubriken" data-needs-online>Speichern (automerge)</button></div>' +
+      boxRule +
       '<div class="rubric-list">' + rows + '</div></div>';
 }
 
