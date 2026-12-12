@@ -576,6 +576,7 @@ function go(hash, view) {
 function openDraft(id) {
   state.selected = Number(id);
   go('#/draft/' + Number(id), 'draft');
+  window.scrollTo(0, 0);
 }
 
 function closeDraft() {
@@ -976,13 +977,14 @@ function bind() {
       renderDrafts();
     }
   });
-  window.addEventListener('hashchange', () => { route(); render(); });
+  window.addEventListener('hashchange', () => { route(); render(); window.scrollTo(0, 0); });
   window.addEventListener('resize', scaleCardPreview);
   window.addEventListener('online', updateOnline);
   window.addEventListener('offline', updateOnline);
 }
 
 async function init() {
+  if ('scrollRestoration' in history) history.scrollRestoration = 'manual';
   bind();
   route();
   updateOnline();
