@@ -46,6 +46,7 @@ Dieses Repo enthält nur die Hülle; Daten liegen in `chillyconcane/agridoc-inte
 
 Deploy über GitHub Pages: `.github/workflows/pages.yml` baut die Hülle bei jedem Push auf `main`.
 
+- Einmalig in den Repo-Einstellungen unter „Pages" die Quelle „GitHub Actions" wählen; die API nimmt dafür keine App-Tokens an.
 - Adresse: https://chillyconcane.github.io/agridoc-pwa/
 - HTTPS kommt von GitHub, damit ist die PWA installierbar.
 - Der frühere FTP-Upload nach `/redaktion/` auf der WordPress-Site entfällt.
