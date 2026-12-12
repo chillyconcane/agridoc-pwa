@@ -5,11 +5,10 @@ Single-User-Cockpit für Peter. Kein Login, kein Backend, keine WordPress-Anmeld
 ## Start
 
 ```bash
-cd redaktion-pwa
 python3 -m http.server 8080
 ```
 
-Dann `http://localhost:8080/` öffnen. Für die Installation als PWA braucht es HTTPS (WordPress-Seite) oder localhost.
+Dann `http://localhost:8080/` öffnen. Für die Installation als PWA braucht es HTTPS (GitHub Pages) oder localhost.
 
 ## Token
 
@@ -43,12 +42,13 @@ Alles ist **online-only**. Es gibt keine Offline-Warteschlange und keine WordPre
 
 ## Deploy
 
-Die Hülle liegt in `redaktion-pwa/`. Deploy auf die WordPress-Site unter `/redaktion/`:
+Dieses Repo enthält nur die Hülle; Daten liegen in `chillyconcane/agridoc-intern`.
 
-- manuell die Dateien hochladen, oder
-- GitHub Action `deploy-redaktion-pwa.yml` mit den Secrets `FTP_HOST`, `FTP_USER`, `FTP_PASSWORD`, `FTP_PATH` (Standard `/redaktion/`).
+Deploy über GitHub Pages: `.github/workflows/pages.yml` baut die Hülle bei jedem Push auf `main`.
 
-Kein GitHub Pages: das Repository ist privat.
+- Adresse: https://chillyconcane.github.io/agridoc-pwa/
+- HTTPS kommt von GitHub, damit ist die PWA installierbar.
+- Der frühere FTP-Upload nach `/redaktion/` auf der WordPress-Site entfällt.
 
 ## Sicherheit
 
