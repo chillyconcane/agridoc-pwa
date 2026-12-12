@@ -104,6 +104,12 @@ input[type="text"], input[type="url"], input[type="number"], input[type="passwor
 textarea { resize: vertical; }
 .check { display: flex; align-items: center; gap: 7px; margin: 0; color: var(--ink); font-size: .9rem; }
 .check input { width: auto; margin: 0; }
+.field { margin: 0 0 10px; }
+.field > label { margin: 0 0 6px; }
+.title-row { display: flex; gap: 8px; align-items: center; }
+.title-row input { flex: 1 1 auto; margin: 0; }
+.count { font-variant-numeric: tabular-nums; }
+.count.over { color: var(--err); font-weight: 700; }
 
 .draft-layout { display: grid; grid-template-columns: 320px minmax(0, 1fr); gap: 14px; align-items: start; }
 .draft-list { max-height: calc(100vh - 170px); overflow: auto; padding: 10px; }

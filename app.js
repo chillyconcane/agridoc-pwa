@@ -305,6 +305,48 @@ function qadBlock(qad) {
   '</div>';
 }
 
+const TITLE_TAIL_WORDS = new Set('der die das den dem des ein eine einer einem eines und oder aber sowie mit von vom zum zur aus für auf bei nach über unter gegen wegen durch ohne um seit während zwischen im in am ans an als wie dass bis zu bzw je pro'.split(' '));
+const TITLE_SEPARATORS = /\s*[|–—-]\s+|[.:]\s+/g;
+const TITLE_MIN_STEM = 35;
+
+function titleLimit(draft) {
+  const stats = (draft && draft.qad && draft.qad.stats) || {};
+  return stats.title_max_chars || 72;
+}
+
+function shortenTitle(text, limit) {
+  const value = String(text || '').replace(/\s+/g, ' ').trim();
+  if (!limit || value.length <= limit) return value;
+  const stems = Array.from(value.matchAll(TITLE_SEPARATORS), (match) => value.slice(0, match.index).trim());
+  const fitting = stems.filter((stem) => stem.length >= TITLE_MIN_STEM && stem.length <= limit);
+  if (fitting.length) return fitting[fitting.length - 1].replace(/[ ,;:–—-]+$/, '');
+  const head = value.slice(0, limit);
+  const words = head.includes(' ') ? head.slice(0, head.lastIndexOf(' ')).split(' ') : [head];
+  while (words.length > 1 && TITLE_TAIL_WORDS.has(words[words.length - 1].toLowerCase().replace(/[.,;:–—-]+$/, ''))) words.pop();
+  return words.join(' ').replace(/[ ,;:–—-]+$/, '');
+}
+
+function updateTitleCount() {
+  const input = $('#draftTitle');
+  if (!input) return;
+  const limit = titleLimit(selectedDraft());
+  const length = input.value.trim().length;
+  const counter = $('#titleCount');
+  if (counter) {
+    counter.textContent = length + '/' + limit;
+    counter.classList.toggle('over', length > limit);
+  }
+  const button = $('#titleShorten');
+  if (button) button.disabled = length <= limit;
+}
+
+function shortenDraftTitle() {
+  const input = $('#draftTitle');
+  if (!input) return;
+  input.value = shortenTitle(input.value, titleLimit(selectedDraft()));
+  updateTitleCount();
+}
+
 function draftDetail(draft) {
   if (!draft) return '<div class="card"><p class="muted">Keine Drafts in Git. Die Automation muss Drafts und QAD nach <code>redaktion/drafts/</code> committen.</p></div>';
   const qad = draft.qad || null;
@@ -317,7 +359,9 @@ function draftDetail(draft) {
   return '<article class="card draft-main">' +
     '<div class="card-head"><h2>#' + esc(draft.draft_id) + ' ' + esc(draft.title) + '</h2>' +
       '<span class="badge ' + (ok ? 'ok' : 'warn') + '">' + esc(result) + '</span></div>' +
-    '<label>Titel<input id="draftTitle" type="text" value="' + attr(draft.title) + '"></label>' +
+    '<div class="field"><label for="draftTitle">Titel <span id="titleCount" class="count"></span></label>' +
+      '<div class="title-row"><input id="draftTitle" type="text" value="' + attr(draft.title) + '">' +
+      '<button class="ghost" type="button" id="titleShorten" data-action="shorten-title">Kürzen</button></div></div>' +
     '<label>Teaser<textarea id="draftExcerpt" rows="3">' + esc(draft.excerpt) + '</textarea></label>' +
     '<div class="region-row">' +
       '<label>Region<select id="draftRegion">' +
@@ -369,6 +413,7 @@ function renderDrafts() {
         '<label class="small">Region<select id="regionFilter">' + filterOptions + '</select></label>' + list + '</aside>' +
       '<div>' + draftDetail(selectedDraft()) + '</div>' +
     '</div>';
+  updateTitleCount();
 }
 
 function renderFeeds() {
@@ -695,6 +740,7 @@ async function handleAction(event) {
   const target = event.target.closest('[data-action]');
   if (!target || state.busy) return;
   const action = target.dataset.action;
+  if (action === 'shorten-title') { shortenDraftTitle(); return; }
   if (!navigator.onLine) { setBanner('Online nötig.', 'warn'); return; }
   setBusy(true);
   try {
@@ -731,6 +777,7 @@ function bind() {
     render();
   });
   $('#views').addEventListener('click', handleAction);
+  $('#views').addEventListener('input', (event) => { if (event.target.id === 'draftTitle') updateTitleCount(); });
   $('#views').addEventListener('change', (event) => {
     if (event.target && event.target.id === 'regionFilter') {
       state.regionFilter = event.target.value;
