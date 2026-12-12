@@ -386,6 +386,58 @@ function boxPreview(html) {
     '<p class="hint">Der Kasten bringt die Folge für den Betrieb und wiederholt keinen Satz aus dem Fließtext.</p></div>';
 }
 
+const CARD_W = 1200;
+const CARD_H = 630;
+const CARD_LEAF = '<svg viewBox="0 0 512 512" width="20" height="20" aria-hidden="true">' +
+  '<circle cx="256" cy="256" r="176" fill="#2f5d3a"/>' +
+  '<path d="M256 128c-54 0-96 42-96 96 0 72 96 160 96 160s96-88 96-160c0-54-42-96-96-96z" fill="#f6f1e7"/>' +
+  '</svg>';
+
+function cardFields(draft) {
+  const titleInput = $('#draftTitle');
+  const regionInput = $('#draftSubregion');
+  const qad = draft.qad || {};
+  const qadRegion = qad.region || {};
+  const title = ((titleInput && titleInput.value) || draft.title || '').trim();
+  const region = ((regionInput && regionInput.value) || draft.subregion || qadRegion.subregion ||
+    draft.region || qadRegion.region || '').trim();
+  const rubric = draft.rubric_label || qad.rubric_label || draft.rubric || qad.rubric || 'Meldung';
+  return { title, region, rubric };
+}
+
+function cardMarkup(fields) {
+  return '<div class="karte">' +
+    '<p class="kicker">' + esc(fields.rubric) + '</p>' +
+    '<h1>' + esc(fields.title) + '</h1>' +
+    '<div class="binde"><span class="bar"></span>' +
+      '<span class="logochip">' + CARD_LEAF + '</span>' +
+      '<span class="region">' + esc(fields.region) + '</span>' +
+      '<span class="url">agridoc.help</span>' +
+    '</div></div>';
+}
+
+function renderCardPreview(draft) {
+  const host = $('#cardPreview');
+  if (!host || !draft) return;
+  host.innerHTML = cardMarkup(cardFields(draft));
+  scaleCardPreview();
+  requestAnimationFrame(scaleCardPreview);
+  if (window.ResizeObserver && host.parentElement) {
+    if (state.cardObserver) state.cardObserver.disconnect();
+    state.cardObserver = new ResizeObserver(scaleCardPreview);
+    state.cardObserver.observe(host.parentElement);
+  }
+}
+
+function scaleCardPreview() {
+  const host = $('#cardPreview');
+  const card = host && host.firstElementChild;
+  if (!card) return;
+  const width = host.clientWidth;
+  if (!width) return;
+  card.style.transform = 'scale(' + (width / CARD_W) + ')';
+}
+
 function draftDetail(draft) {
   if (!draft) return '<div class="card"><p class="muted">Keine Drafts in Git. Die Automation muss Drafts und QAD nach <code>redaktion/drafts/</code> committen.</p></div>';
   const qad = draft.qad || null;
@@ -409,6 +461,8 @@ function draftDetail(draft) {
       '<label>Bundesland/Kanton<input id="draftSubregion" type="text" value="' + attr(subregionValue) + '"></label>' +
       '<label>Jurisdiktion<input id="draftJurisdiction" type="text" value="' + attr(jurisdictionValue) + '"></label>' +
     '</div>' +
+    '<div class="preview"><h3>Beitragsbild</h3><div id="cardPreview" class="card-preview"></div>' +
+      '<p class="hint">Vorschau mit Systemschrift. Das fertige Bild rendert Chromium mit Inter und Logo, 1200 × 630.</p></div>' +
     '<label>Inhalt (HTML)<textarea id="draftContent" rows="14">' + esc(draft.content_html) + '</textarea></label>' +
     '<div class="preview"><h3>Textvorschau</h3><pre class="content-raw">' + esc(stripHtml(draft.content_html)) + '</pre></div>' +
     boxPreview(draft.content_html) +
@@ -472,6 +526,7 @@ function renderDraftPage() {
     '</div>' +
     draftDetail(draft);
   updateTitleCount();
+  renderCardPreview(draft);
 }
 
 const VIEWS = ['drafts', 'feeds', 'rubriken', 'topic', 'schedule', 'status'];
@@ -875,14 +930,21 @@ function bind() {
     go('#/' + tab.dataset.view, tab.dataset.view);
   });
   $('#views').addEventListener('click', handleAction);
-  $('#views').addEventListener('input', (event) => { if (event.target.id === 'draftTitle') updateTitleCount(); });
+  $('#views').addEventListener('input', (event) => {
+    if (event.target.id === 'draftTitle') updateTitleCount();
+    if (event.target.id === 'draftTitle' || event.target.id === 'draftSubregion') renderCardPreview(selectedDraft());
+  });
   $('#views').addEventListener('change', (event) => {
+    if (event.target && (event.target.id === 'draftRegion' || event.target.id === 'draftSubregion')) {
+      renderCardPreview(selectedDraft());
+    }
     if (event.target && event.target.id === 'regionFilter') {
       state.regionFilter = event.target.value;
       renderDrafts();
     }
   });
   window.addEventListener('hashchange', () => { route(); render(); });
+  window.addEventListener('resize', scaleCardPreview);
   window.addEventListener('online', updateOnline);
   window.addEventListener('offline', updateOnline);
 }

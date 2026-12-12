@@ -185,3 +185,14 @@ textarea { resize: vertical; }
   .tabs { top: 53px; padding: 8px 12px; }
   .qad-grid { grid-template-columns: 1fr 1fr; }
 }
+
+/* Beitragsbild-Vorschau: dieselbe Karte wie im Repo, auf Breite skaliert. */
+.card-preview { position: relative; overflow: hidden; width: 100%; aspect-ratio: 1200 / 630; border: 1px solid var(--line); border-radius: 10px; background: var(--sand); }
+.card-preview .karte { position: relative; width: 1200px; height: 630px; padding: 56px 64px 0; transform-origin: top left; background: var(--sand); color: var(--ink); }
+.card-preview .kicker { margin: 0; font-size: 15px; font-weight: 700; letter-spacing: .18em; text-transform: uppercase; color: var(--red); }
+.card-preview h1 { margin: 18px 0 0; max-width: 16em; font-size: 50px; line-height: 1.14; font-weight: 700; letter-spacing: -.012em; color: var(--forest); }
+.card-preview .binde { position: absolute; left: 0; right: 0; bottom: 0; height: 88px; display: flex; align-items: center; gap: 22px; padding: 0 40px; background: var(--forest); }
+.card-preview .bar { width: 5px; height: 44px; border-radius: 2px; background: var(--red); }
+.card-preview .logochip { display: inline-flex; align-items: center; padding: 7px 12px; border-radius: 8px; background: #fff; }
+.card-preview .region { font-size: 24px; font-weight: 700; letter-spacing: .16em; text-transform: uppercase; color: #fff; white-space: nowrap; }
+.card-preview .url { margin-left: auto; font-size: 14px; letter-spacing: .1em; text-transform: uppercase; color: rgba(255, 255, 255, .62); }

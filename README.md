@@ -23,7 +23,7 @@ Der Token liegt nur im `localStorage` (`agridoc.token`), wird nur an `api.github
 
 ## Was die App macht
 
-- **Beiträge:** Liste aus `redaktion/drafts/*.json` mit Region-Filter. Ein Klick öffnet den Beitrag auf einer eigenen Seite (`#/draft/<id>`): Titel/Teaser/Region/Inhalt bearbeiten, QAD-Preview (Quellen, Aussagen, Blocker, `auto_publish_ok`), **Speichern (automerge)** committet direkt auf den Default-Branch, Freischalten ruft die Action. Zurück über „← Alle Beiträge" oder die Browsertaste.
+- **Beiträge:** Liste aus `redaktion/drafts/*.json` mit Region-Filter. Ein Klick öffnet den Beitrag auf einer eigenen Seite (`#/draft/<id>`): Titel/Teaser/Region/Inhalt bearbeiten, QAD-Preview (Quellen, Aussagen, Blocker, `auto_publish_ok`), **Speichern (automerge)** committet direkt auf den Default-Branch, Freischalten ruft die Action. Über den Feldern steht das **Beitragsbild** als Vorschau: dieselbe Karte, die `automation/beitragsbild.py` rendert, live aus Titel, Rubrik und Region (Systemschrift; das fertige Bild nutzt Inter und Logo). Zurück über „← Alle Beiträge" oder die Browsertaste.
 - **Kasten „Was bedeutet das?“:** eigene Vorschau mit Satzzähler (2–4) neben dem Fließtext, damit Doppelungen auffallen; zu jedem Befund-Code steht ein kurzer Reparaturhinweis (`box_too_long`, `box_too_short`, `box_repeats_body` und die übrigen).
 - **Freischalten:** ruft die GitHub Action `freischalten.yml` per `workflow_dispatch` auf. Die Action prüft die QAD und veröffentlicht mit den WordPress-Secrets. Die PWA hat keine WP-Zugangsdaten.
 - **Region:** Badge und Filter (AT/DE/CH/EU · Bundesland/Kanton); Korrektur im Draft-Formular; `recht`/`foerderung` brauchen eine sichere Jurisdiktion.
