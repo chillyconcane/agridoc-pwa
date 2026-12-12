@@ -399,6 +399,27 @@ const CARD_LEAF = '<svg viewBox="0 0 512 512" width="20" height="20" aria-hidden
   '<path d="M256 128c-54 0-96 42-96 96 0 72 96 160 96 160s96-88 96-160c0-54-42-96-96-96z" fill="#f6f1e7"/>' +
   '</svg>';
 
+function sanitizeHtml(html) {
+  const box = document.createElement('div');
+  box.innerHTML = String(html || '');
+  box.querySelectorAll('script,style,iframe,object,embed,form,link,meta,base').forEach((node) => node.remove());
+  box.querySelectorAll('*').forEach((node) => {
+    Array.from(node.attributes).forEach((attribute) => {
+      const name = attribute.name.toLowerCase();
+      const value = String(attribute.value || '');
+      const urlAttribute = name === 'href' || name === 'src' || name === 'xlink:href';
+      if (name.indexOf('on') === 0 || (urlAttribute && /^\s*javascript:/i.test(value))) {
+        node.removeAttribute(attribute.name);
+      }
+    });
+  });
+  return box.innerHTML;
+}
+
+function contentPreview(html) {
+  return '<div class="content-render">' + sanitizeHtml(html) + '</div>';
+}
+
 function cardFields(draft) {
   const titleInput = $('#draftTitle');
   const regionInput = $('#draftSubregion');
@@ -469,8 +490,10 @@ function draftDetail(draft) {
     '</div>' +
     '<div class="preview"><h3>Beitragsbild</h3><div id="cardPreview" class="card-preview"></div>' +
       '<p class="hint">Vorschau mit Systemschrift. Das fertige Bild rendert Chromium mit Inter und Logo, 1200 × 630.</p></div>' +
-    '<label>Inhalt (HTML)<textarea id="draftContent" rows="14">' + esc(draft.content_html) + '</textarea></label>' +
-    '<div class="preview"><h3>Textvorschau</h3><pre class="content-raw">' + esc(stripHtml(draft.content_html)) + '</pre></div>' +
+    '<div class="preview"><h3>Inhalt</h3><div id="contentPreview">' + contentPreview(draft.content_html) + '</div>' +
+      '<p class="hint">So erscheint der Beitrag. Kasten und Theme-Farben setzt die Website; hier steht der reine Inhalt.</p></div>' +
+    '<details class="source"><summary>Quellcode (HTML) bearbeiten</summary>' +
+      '<textarea id="draftContent" rows="14">' + esc(draft.content_html) + '</textarea></details>' +
     boxPreview(draft.content_html) +
     qadBlock(qad) +
     '<div class="actions">' +
@@ -939,6 +962,10 @@ function bind() {
   $('#views').addEventListener('input', (event) => {
     if (event.target.id === 'draftTitle') updateTitleCount();
     if (event.target.id === 'draftTitle' || event.target.id === 'draftSubregion') renderCardPreview(selectedDraft());
+    if (event.target.id === 'draftContent') {
+      const host = $('#contentPreview');
+      if (host) host.innerHTML = contentPreview(event.target.value);
+    }
   });
   $('#views').addEventListener('change', (event) => {
     if (event.target && (event.target.id === 'draftRegion' || event.target.id === 'draftSubregion')) {

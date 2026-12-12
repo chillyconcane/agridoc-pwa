@@ -196,3 +196,16 @@ textarea { resize: vertical; }
 .card-preview .logochip { display: inline-flex; align-items: center; padding: 7px 12px; border-radius: 8px; background: #fff; }
 .card-preview .region { font-size: 24px; font-weight: 700; letter-spacing: .16em; text-transform: uppercase; color: #fff; white-space: nowrap; }
 .card-preview .url { margin-left: auto; font-size: 14px; letter-spacing: .1em; text-transform: uppercase; color: rgba(255, 255, 255, .62); }
+
+/* Gerenderter Inhalt und aufklappbarer Quellcode. */
+.content-render { background: var(--paper); border: 1px solid var(--line); border-radius: 10px; padding: 14px 18px; line-height: 1.6; }
+.content-render > :first-child { margin-top: 0; }
+.content-render > :last-child { margin-bottom: 0; }
+.content-render p { margin: 0 0 10px; }
+.content-render h2, .content-render h3 { color: var(--forest); font-size: 1.05rem; margin: 16px 0 8px; }
+.content-render a { color: var(--forest); }
+.content-render ul, .content-render ol { padding-left: 20px; margin: 0 0 10px; }
+.content-render img { max-width: 100%; height: auto; }
+details.source { margin: 10px 0 16px; }
+details.source summary { cursor: pointer; color: var(--forest); font-weight: 600; font-size: .9rem; padding: 6px 0; }
+details.source textarea { margin-top: 8px; }

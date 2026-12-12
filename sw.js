@@ -1,5 +1,5 @@
 /* Nur die App-Hülle. api.github.com geht immer direkt ans Netz und wird nie gecacht. */
-const CACHE = 'agridoc-redaktion-v7';
+const CACHE = 'agridoc-redaktion-v8';
 const SHELL = [
   './',
   './index.html',
