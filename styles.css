@@ -127,6 +127,7 @@ textarea { resize: vertical; }
 .draft-title { font-weight: 600; font-size: .92rem; overflow: hidden; text-overflow: ellipsis; }
 .draft-item .badge { grid-column: 2; justify-self: start; }
 .badge.region { background: var(--sand-2); color: var(--forest); border-color: var(--line); }
+.badge.sched { background: #e7eef1; color: #2c5566; border-color: #cddde3; }
 .draft-list .small { margin: 0 0 8px; }
 .draft-list .small select { margin-top: 2px; }
 .region-row { display: grid; grid-template-columns: 120px minmax(0, 1fr) minmax(0, 1fr); gap: 8px; }

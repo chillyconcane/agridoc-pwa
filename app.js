@@ -35,6 +35,17 @@ function fmtDate(value) {
   try { return new Date(value).toLocaleString('de-AT', { dateStyle: 'short', timeStyle: 'short' }); }
   catch { return value; }
 }
+function formatWhen(value) {
+  const match = String(value || '').match(/^(\d{4})-(\d{2})-(\d{2})T(\d{2}):(\d{2})/);
+  if (!match) return String(value || '');
+  return match[3] + '.' + match[2] + '. ' + match[4] + ':' + match[5];
+}
+
+function scheduleInputValue(value) {
+  const match = String(value || '').match(/^(\d{4}-\d{2}-\d{2}T\d{2}:\d{2})/);
+  return match ? match[1] : '';
+}
+
 function stripHtml(html) {
   let text = String(html || '');
   // Zweimal: einmal maskiert gespeichertes HTML wird erst durch das Auflösen der
@@ -471,9 +482,11 @@ function draftDetail(draft) {
   const jurisdictionValue = draft.jurisdiction || region.jurisdiction || '';
   const result = qad && qad.review_result ? qad.review_result : (draft.status || '—');
   const ok = qad && qad.auto_publish_ok;
+  const scheduled = draft.status === 'scheduled' && draft.scheduled_for;
+  const badgeText = scheduled ? 'geplant · ' + formatWhen(draft.scheduled_for) : result;
   return '<article class="card draft-main">' +
     '<div class="card-head"><h2>#' + esc(draft.draft_id) + ' ' + esc(draft.title) + '</h2>' +
-      '<span class="badge ' + (ok ? 'ok' : 'warn') + '">' + esc(result) + '</span></div>' +
+      '<span class="badge ' + (scheduled ? 'sched' : ok ? 'ok' : 'warn') + '">' + esc(badgeText) + '</span></div>' +
     '<div class="field"><label for="draftTitle">Titel <span id="titleCount" class="count"></span></label>' +
       '<div class="title-row"><input id="draftTitle" type="text" value="' + attr(draft.title) + '">' +
       '<button class="ghost" type="button" id="titleShorten" data-action="shorten-title">Kürzen</button></div></div>' +
@@ -493,6 +506,8 @@ function draftDetail(draft) {
       '<textarea id="draftContent" rows="14">' + esc(draft.content_html) + '</textarea></details>' +
     boxPreview(draft.content_html) +
     qadBlock(qad) +
+    '<label>Zeitfreischaltung<input id="draftSchedule" type="datetime-local" value="' + attr(scheduleInputValue(draft.scheduled_for)) + '"></label>' +
+    '<p class="hint">Leer heißt sofort. Mit Datum legt WordPress den Beitrag auf diese Zeit an; die Anzeige folgt der Zeitzone der Website.</p>' +
     '<div class="actions">' +
       '<button class="primary" data-action="save-draft" data-needs-online>Speichern (automerge)</button>' +
       '<button class="accent" data-action="publish-draft" data-needs-online>Freischalten</button>' +
@@ -519,11 +534,12 @@ function renderDrafts() {
         const subregion = draft.subregion || (qad.region && qad.region.subregion) || '';
         const regionLabel = [region, subregion].filter(Boolean).join(' · ') || '—';
         const ok = qad.auto_publish_ok;
-        const label = qad.review_result || draft.status || '—';
+        const scheduled = draft.status === 'scheduled' && draft.scheduled_for;
+        const label = scheduled ? 'geplant · ' + formatWhen(draft.scheduled_for) : (qad.review_result || draft.status || '—');
         return '<button class="draft-item" data-action="select-draft" data-id="' + esc(draft.draft_id) + '">' +
           '<span class="draft-id">#' + esc(draft.draft_id) + '</span>' +
           '<span class="draft-title">' + esc(draft.title) + '</span>' +
-          '<span class="badge ' + (ok ? 'ok' : 'warn') + '">' + esc(label) + '</span>' +
+          '<span class="badge ' + (scheduled ? 'sched' : ok ? 'ok' : 'warn') + '">' + esc(label) + '</span>' +
           '<span class="badge region">' + esc(regionLabel) + '</span>' +
           '<span class="chev">›</span>' +
         '</button>';
@@ -754,12 +770,16 @@ async function saveDraft() {
 async function publishDraft() {
   const draft = selectedDraft();
   if (!draft) return;
-  if (!window.confirm('Draft #' + draft.draft_id + ' jetzt freischalten? Die Action prüft QAD und veröffentlicht.')) return;
+  const field = $('#draftSchedule');
+  const schedule = field && field.value ? field.value : '';
+  const when = schedule ? 'am ' + formatWhen(schedule) + ' freischalten' : 'jetzt freischalten';
+  if (!window.confirm('Draft #' + draft.draft_id + ' ' + when + '? Die Action prüft QAD und veröffentlicht.')) return;
   await dispatch('freischalten.yml', {
     draft_id: String(draft.draft_id),
-    path: 'redaktion/drafts/' + draft.draft_id + '.json'
+    path: 'redaktion/drafts/' + draft.draft_id + '.json',
+    schedule
   });
-  setBanner('Freischalten gestartet. Warte auf die Action …', 'ok');
+  setBanner(schedule ? 'Freischalten gestartet. Geplant für ' + formatWhen(schedule) + ' …' : 'Freischalten gestartet. Warte auf die Action …', 'ok');
   await pollWorkflow(/freischalten/i, true, 120000);
 }
 
